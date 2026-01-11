@@ -79,6 +79,38 @@ websocket.addEventListener("message", (e) => {
 });
 EOF
 
+echo Writing example apache config
+echo Note for apache to support websockets, the following modules need to be
+echo enabled, and apache restarted using:
+echo   a2enmod proxy proxy_http
+echo   systemctl restart apache2.service
+
+
+cat << EOF > 000-default.conf.example
+<VirtualHost *:80>
+        # Minimal example showing proxying of
+        # websocket requests to backend websocket server
+        # in this example, we're asking Apache
+        # to \`ProxyPass\` requests using the protocol upgrade argument to
+        # ProxyPass
+        # see https://httpd.apache.org/docs/current/mod/mod_proxy.html#protoupgrade
+        # By proxying, this allows all requests to use their standard web
+        # port (80) in this example. To support secure web sockets, tls needs to be
+        # used, and the client would instead use the scheme \`wss://\` rather than
+        # \`ws://\`
+        ServerAdmin webmaster@localhost
+        DocumentRoot /var/www/html
+
+        LogLevel debug
+
+        ErrorLog \$\{APACHE_LOG_DIR\}/error.log
+        CustomLog \$\{APACHE_LOG_DIR\}/access.log combined
+
+        ProxyPass "/ws" "http://127.0.0.1:8765/" upgrade=websocket
+
+</VirtualHost>
+EOF
+
 function heartbeat() {
     set +x
     while true; do
